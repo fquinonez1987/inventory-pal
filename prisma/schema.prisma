@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  role         Role
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  counts       InventoryCount[]
+}
+
+model Item {
+  id            String           @id @default(cuid())
+  name          String
+  category      String
+  unit          String
+  parLevel      Int
+  currentStock  Float            @default(0)
+  createdAt     DateTime         @default(now())
+  stockMovements StockMovement[]
+  counts        InventoryCount[]
+
+  @@unique([name, unit])
+}
+
+model StockMovement {
+  id          String   @id @default(cuid())
+  itemId      String
+  quantity    Float
+  reason      String
+  createdAt   DateTime @default(now())
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
+
+model InventoryCount {
+  id          String   @id @default(cuid())
+  userId      String
+  itemId      String
+  countedQty  Float
+  countedAt   DateTime @default(now())
+  notes       String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
